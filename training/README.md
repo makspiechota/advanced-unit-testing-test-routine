@@ -1,43 +1,6 @@
-# Unit Testing Exercise: User Registration Feature
+# Advanced Unit Testing Workshop: Data-Driven Testing, BDD & AI Agents
 
-## Objective
-Implement and test a user registration feature that interacts with external dependencies. This exercise will teach you how to write effective unit tests with mocks and then verify your implementation with real services using dependency injection.
-
-## Scenario
-Build a user registration service that:
-- Checks if user already exists in PostgreSQL database
-- Saves the user to the database
-- Sends a welcome email via an external email service
-
-## External Services
-
-### PostgreSQL Database (Port 5432)
-- Database: `user_registration`
-- User: `testuser`
-- Password: `testpass`
-- Client: `UserRepository` in `src/library/`
-
-Connect to database:
-$ export PGPASSWORD=testpass
-$ psql -h localhost -p 5432 -U testuser -d user_registration
-
-### Email Service - Unreliable (Port 3002)
-- **Purpose**: Simulates real-world unreliable external API
-- **Behavior**: 30% random failure rate, 3-second delay on success
-- **API**: `POST /send` with `{ to, subject, body }`
-- **Client**: `EmailService` in `src/library/`
-- **Use case**: Students learn to handle failures and timeouts
-
-$ npm run example:email
-
-### Email Service - Reliable (Port 3003)
-- **Purpose**: 100% reliable service with different API contract
-- **Behavior**: Instant response, no failures
-- **API**: `POST /sendMessage` with `{ recipient, title, content }` (different from unreliable!)
-- **Client**: `EmailServiceReliable` in `src/library/`
-- **Use case**: Students learn adapter patterns for different APIs
-
-$ npm run example:email-reliable
+## Part I: Data-Driven Testing
 
 ## Prerequisites
 
@@ -45,6 +8,8 @@ $ npm run example:email-reliable
 2. **Docker and Docker Compose**
 3. **npm** or **yarn**
 4. A code editor (VS Code recommended)
+
+---
 
 ## Setup Instructions
 
@@ -62,27 +27,19 @@ npm install
 npm start
 ```
 
-This single command will:
+This command will:
 - Start PostgreSQL database (port 5432)
-- Start Unreliable Email Service (port 3002)
-- Start Reliable Email Service (port 3003)
-- Initialize the database schema
+- Start Email Services (ports 3002, 3003)
+- Initialize database schema
 - Verify all services are running
 
-**3. Explore the Client Libraries (Optional)**
-
-Run examples to understand how the services work:
+**3. Verify Setup**
 
 ```bash
-# Test unreliable email service (30% failure, 3s delay)
-npm run example:email
-
-# Test reliable email service (100% success, instant)
-npm run example:email-reliable
-
-# Test PostgreSQL user repository
-npm run example:users
+npm test
 ```
+
+All tests should pass. You're ready to start!
 
 **4. When Done**
 
@@ -95,104 +52,146 @@ To completely clean up (removes database data):
 npm run docker:clean
 ```
 
-## Your Tasks
+---
 
-### Step 1: Understand the Client Libraries
+## Background: Test Routine Pattern
 
-Before implementing, review the provided client libraries in `src/library/`:
+For participants who didn't attend Workshop 1, here's a quick overview:
 
-**EmailService** (`src/library/EmailService.ts`)
+**Test Routine Pattern** separates test logic from test orchestration:
+
 ```typescript
-async sendEmail(to: string, subject: string, body: string): Promise<void>
-// Throws error on failure (30% chance) or after 3s delay
+// Test Routine: defines behavioral contract
+export function testUserRepositoryRoutine(repo: IUserRepository) {
+  describe('IUserRepository contract', () => {
+    it('should create user', async () => { /* test logic */ });
+    it('should reject duplicate', async () => { /* test logic */ });
+  });
+}
+
+// UNIT test: uses in-memory stub
+describe('UNIT', () => {
+  const repo = new InMemoryUserRepository();
+  testUserRepositoryRoutine(repo);  // Same tests
+});
+
+// INTEGRATION test: uses real database adapter
+describe('INTEGRATION', () => {
+  const repo = new PostgresqlUserRepository();
+  testUserRepositoryRoutine(repo);  // Same tests!
+});
 ```
 
-**EmailServiceReliable** (`src/library/EmailServiceReliable.ts`)
-```typescript
-async sendMessage(recipient: string, title: string, content: string): Promise<{ id: string }>
-// Different API! Returns message ID, never fails
+**Key benefits:**
+- Write tests once, run against multiple implementations
+- Guarantee all implementations satisfy the same contract
+- Separate unit tests (in-memory, fast) from integration tests (real services, slower)
+
+**Project structure:**
+```
+src/
+├── application/ports/          # Interfaces + Test Routines + Stubs
+│   └── user-repository/
+│       ├── user-repository.interface.ts
+│       ├── __tests__/user-repository.test-routine.ts
+│       └── stub/user-repository.stub.ts
+└── infrastructure/adapters/    # Real implementations
+    └── user-repository-postgresql/
+        └── user-repository-postgresql.adapter.ts
 ```
 
-**UserRepository** (`src/library/UserRepository.ts`)
-```typescript
-async findByEmail(email: string): Promise<User | null>
-async createUser(userData: CreateUserData): Promise<User>
-async getAllUsers(): Promise<User[]>
-async deleteUser(email: string): Promise<boolean>
-async close(): Promise<void>
-```
+---
 
-### Step 2: Implement UserRegistrationService
+## Part 1: Data-Driven Testing Exercise
 
-Open `src/UserRegistrationService.ts` and implement the `registerUser` method.
+### Your Task
 
-**Requirements:**
-1. Check if user already exists in the database
-2. Hash the password (for this exercise, append '-hashed' to the password)
-3. Save the new user to the database
-4. Send a welcome email
+The `UserRegistrationService` has a `validateUserData()` method that validates user input. Your job: **write tests for 10 validation scenarios** listed below.
 
-### Step 3: Write Unit Tests with Mocks
+**Important:**
+- Validation logic is **already implemented** in `UserRegistrationService.validateUserData()`
+- Focus on **writing tests only**
+- The method returns `{ valid: boolean, error?: string }`
+- Write tests for the validation use cases presented below.
 
-Open `tests/UserRegistrationService.test.ts` and implement comprehensive test cases.
+### Validation Scenarios
 
-**Required test coverage:**
-- ✅ Successful registration
-- ✅ Sending welcome email after registration
-- ✅ Missing required fields (email, name, password)
-- ✅ Duplicate user registration
-- ✅ Database save errors
-- ✅ Database lookup errors
-- ✅ Email sending failures
+Write test for each scenario:
 
-### Step 4: Run Tests
+#### Email Validation
+
+1. **Email without @ symbol**
+   - Data: `{ email: 'invalid-email', name: 'Jan Kowalski', password: 'password123' }`
+   - Expected: `{ valid: false, error: 'Invalid email format' }`
+
+2. **Email without domain**
+   - Data: `{ email: 'test@', name: 'Jan Kowalski', password: 'password123' }`
+   - Expected: `{ valid: false, error: 'Invalid email format' }`
+
+3. **Empty email**
+   - Data: `{ email: '', name: 'Jan Kowalski', password: 'password123' }`
+   - Expected: `{ valid: false, error: 'Invalid email format' }`
+
+4. **Email without username (domain only)**
+   - Data: `{ email: '@example.com', name: 'Jan Kowalski', password: 'password123' }`
+   - Expected: `{ valid: false, error: 'Invalid email format' }`
+
+#### Password Validation
+
+5. **Password too short (less than 6 characters)**
+   - Data: `{ email: 'test@example.com', name: 'Jan Kowalski', password: '12345' }`
+   - Expected: `{ valid: false, error: 'Password must be at least 6 characters' }`
+
+6. **Password exactly 6 characters (edge case)**
+   - Data: `{ email: 'test@example.com', name: 'Jan Kowalski', password: '123456' }`
+   - Expected: `{ valid: true }` (password is acceptable)
+
+7. **Empty password**
+   - Data: `{ email: 'test@example.com', name: 'Jan Kowalski', password: '' }`
+   - Expected: `{ valid: false, error: 'Password must be at least 6 characters' }`
+
+#### Name Validation
+
+8. **Empty name**
+   - Data: `{ email: 'test@example.com', name: '', password: 'password123' }`
+   - Expected: `{ valid: false, error: 'Name is required' }`
+
+9. **Name with only whitespace**
+   - Data: `{ email: 'test@example.com', name: '   ', password: 'password123' }`
+   - Expected: `{ valid: false, error: 'Name is required' }`
+
+#### Happy Path
+
+10. **All data valid**
+    - Data: `{ email: 'jan.kowalski@example.com', name: 'Jan Kowalski', password: 'securePassword123' }`
+    - Expected: `{ valid: true }`
+
+### Where to Write Tests
+
+Extend test routine: src/__tests__/user-registration-service.test-routine.ts
+
+### How to run the test
+
+npm test -- tests/UserRegistrationService.unit-test.ts
+
+### Running Your Tests
 
 ```bash
+# Run all tests
 npm test
-```
 
-Run tests in watch mode during development:
-```bash
+# Run tests in watch mode
 npm run test:watch
+
+# Run specific test file
+npm test -- tests/UserRegistrationService.unit-test.ts 
 ```
 
-### Step 5: Test with Real Services (Production Mode)
+---
 
-Once your implementation and tests pass, verify with real services:
+## Useful Commands
 
-```bash
-# Make sure services are running
-npm start
-
-# Run with real dependencies
-npm run dev
-```
-
-## Common Issues and Solutions
-
-### Docker Issues
-
-- **Error: "Cannot connect to the Docker daemon"**
-  - Make sure Docker Desktop is running
-  - On Linux: `sudo systemctl start docker`
-
-- **Error: "Port already in use"**
-  - Another service is using ports 5432, 3002, or 3003
-  - Stop conflicting services or change ports in `docker-compose.yml`
-
-- **Services not starting**
-  - Check logs: `npm run docker:logs`
-  - Restart services: `npm run docker:restart`
-  - Clean restart: `npm run docker:clean && npm start`
-
-- **Database connection refused**
-  - Wait a few seconds for PostgreSQL to fully start
-  - Check service status: `docker compose ps`
-
-- **Old cached code running**
-  - Rebuild containers: `docker compose up -d --build`
-
-### Useful Commands
+### Docker Services
 
 ```bash
 # View all running containers
@@ -209,13 +208,35 @@ npm stop
 
 # Clean everything (removes data)
 npm run docker:clean
-
-# Check if PostgreSQL is accessible
-npm run setup:db
-
-# Run examples
-npm run example:email          # Test unreliable email service
-npm run example:email-reliable # Test reliable email service
-npm run example:users          # Test PostgreSQL repository
 ```
 
+---
+
+## Common Issues
+
+### Docker Issues
+
+- **"Cannot connect to Docker daemon"**
+  - Make sure Docker Desktop is running
+  - On Linux: `sudo systemctl start docker`
+
+- **"Port already in use"**
+  - Stop services using ports 5432, 3002, or 3003
+  - Or change ports in `docker-compose.yml`
+
+- **Services not starting**
+  - Check logs: `npm run docker:logs`
+  - Clean restart: `npm run docker:clean && npm start`
+
+- **Database connection refused**
+  - Wait a few seconds for PostgreSQL to start
+  - Check status: `docker compose ps`
+
+### Test Issues
+
+- **Tests failing unexpectedly**
+  - Ensure services are running: `npm start`
+  - Check database is initialized: `npm run setup:db`
+  - Clear test cache: `npm test -- --clearCache`
+
+---

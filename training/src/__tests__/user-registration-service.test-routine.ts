@@ -117,7 +117,7 @@ export function testUserRegistrationServiceRoutine(
         const result = await service.registerUser(userData);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Missing required fields');
+        expect(result.error).toContain('Invalid email format');
       });
 
       it('should reject missing name', async () => {
@@ -130,7 +130,7 @@ export function testUserRegistrationServiceRoutine(
         const result = await service.registerUser(userData);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Missing required fields');
+        expect(result.error).toContain('Name is required');
       });
 
       it('should reject missing password', async () => {
@@ -143,7 +143,7 @@ export function testUserRegistrationServiceRoutine(
         const result = await service.registerUser(userData);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Missing required fields');
+        expect(result.error).toContain('Password must be at least 6 characters');
       });
 
       it('should reject short password', async () => {
@@ -156,7 +156,7 @@ export function testUserRegistrationServiceRoutine(
         const result = await service.registerUser(userData);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('at least 6 characters');
+        expect(result.error).toContain('Password must be at least 6 characters');
       });
 
       it('should accept password with exactly 6 characters', async () => {
