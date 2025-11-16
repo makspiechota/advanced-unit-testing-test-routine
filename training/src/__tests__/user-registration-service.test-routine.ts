@@ -1,7 +1,22 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
-import { UserRegistrationService, UserData } from '../UserRegistrationService';
-import { IUserRepository } from '../application/ports/user-repository/user-repository.interface';
-import { IEmailSender } from '../application/ports/email-sender/email-sender.interface';
+import { describe, it, expect, beforeEach } from "@jest/globals";
+import { UserRegistrationService, UserData } from "../UserRegistrationService";
+import { IUserRepository } from "../application/ports/user-repository/user-repository.interface";
+import { IEmailSender } from "../application/ports/email-sender/email-sender.interface";
+
+export interface ValidationTestCase {
+  description: string;
+  userData: UserData;
+  expectedValid: boolean;
+  expectedError?: string;
+}
+
+export class TestParameter {
+  validationParameters: ValidationTestCase[];
+
+  constructor(validationParameters: ValidationTestCase[] = []) {
+    this.validationParameters = validationParameters;
+  }
+}
 
 /**
  * Test Routine for UserRegistrationService
@@ -11,17 +26,17 @@ import { IEmailSender } from '../application/ports/email-sender/email-sender.int
  * (with real adapters).
  *
  * @param createService - Factory function that creates a fresh UserRegistrationService instance
- * @param getUserRepository - Function to get the user repository instance (for assertions)
- * @param getEmailSender - Function to get the email sender instance (for assertions)
+ * @param testParameters - Optional test parameters for data-driven testing
  */
 export function testUserRegistrationServiceRoutine(
   createService: () => {
     service: UserRegistrationService;
     userRepository: IUserRepository;
     emailSender: IEmailSender;
-  }
+  },
+  testParameters: TestParameter
 ): void {
-  describe('UserRegistrationService contract', () => {
+  describe("UserRegistrationService contract", () => {
     let service: UserRegistrationService;
     let userRepository: IUserRepository;
     let emailSender: IEmailSender;
@@ -33,12 +48,12 @@ export function testUserRegistrationServiceRoutine(
       emailSender = instances.emailSender;
     });
 
-    describe('Successful registration', () => {
-      it('should register a new user successfully', async () => {
+    describe("Successful registration", () => {
+      it("should register a new user successfully", async () => {
         const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: 'password123'
+          email: "test@example.com",
+          name: "Test User",
+          password: "password123",
         };
 
         const result = await service.registerUser(userData);
@@ -48,25 +63,25 @@ export function testUserRegistrationServiceRoutine(
         expect(result.error).toBeUndefined();
       });
 
-      it('should save user with hashed password', async () => {
+      it("should save user with hashed password", async () => {
         const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: 'password123'
+          email: "test@example.com",
+          name: "Test User",
+          password: "password123",
         };
 
         await service.registerUser(userData);
 
         const savedUser = await userRepository.findByEmail(userData.email);
         expect(savedUser).toBeDefined();
-        expect(savedUser?.passwordHash).toBe('password123-hashed');
+        expect(savedUser?.passwordHash).toBe("password123-hashed");
       });
 
-      it('should send welcome email after registration', async () => {
+      it("should send welcome email after registration", async () => {
         const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: 'password123'
+          email: "test@example.com",
+          name: "Test User",
+          password: "password123",
         };
 
         await service.registerUser(userData);
@@ -77,11 +92,11 @@ export function testUserRegistrationServiceRoutine(
         expect(savedUser).toBeDefined();
       });
 
-      it('should create user with correct data', async () => {
+      it("should create user with correct data", async () => {
         const userData: UserData = {
-          email: 'john@example.com',
-          name: 'John Doe',
-          password: 'securepass123'
+          email: "john@example.com",
+          name: "John Doe",
+          password: "securepass123",
         };
 
         const result = await service.registerUser(userData);
@@ -93,106 +108,26 @@ export function testUserRegistrationServiceRoutine(
       });
     });
 
-    describe('Validation', () => {
-      it('should reject invalid email format', async () => {
+    describe("Duplicate user registration", () => {
+      it("should reject duplicate email", async () => {
         const userData: UserData = {
-          email: 'invalid-email',
-          name: 'Test User',
-          password: 'password123'
-        };
-
-        const result = await service.registerUser(userData);
-
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Invalid email format');
-      });
-
-      it('should reject missing email', async () => {
-        const userData: UserData = {
-          email: '',
-          name: 'Test User',
-          password: 'password123'
-        };
-
-        const result = await service.registerUser(userData);
-
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Invalid email format');
-      });
-
-      it('should reject missing name', async () => {
-        const userData: UserData = {
-          email: 'test@example.com',
-          name: '',
-          password: 'password123'
-        };
-
-        const result = await service.registerUser(userData);
-
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Name is required');
-      });
-
-      it('should reject missing password', async () => {
-        const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: ''
-        };
-
-        const result = await service.registerUser(userData);
-
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Password must be at least 6 characters');
-      });
-
-      it('should reject short password', async () => {
-        const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: '12345'
-        };
-
-        const result = await service.registerUser(userData);
-
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Password must be at least 6 characters');
-      });
-
-      it('should accept password with exactly 6 characters', async () => {
-        const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: '123456'
-        };
-
-        const result = await service.registerUser(userData);
-
-        expect(result.success).toBe(true);
-        expect(result.userId).toBeDefined();
-      });
-    });
-
-    describe('Duplicate user registration', () => {
-      it('should reject duplicate email', async () => {
-        const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: 'password123'
+          email: "test@example.com",
+          name: "Test User",
+          password: "password123",
         };
 
         await service.registerUser(userData);
         const result = await service.registerUser(userData);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('already exists');
+        expect(result.error).toContain("already exists");
       });
 
-      it('should not send email on duplicate registration', async () => {
+      it("should not send email on duplicate registration", async () => {
         const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: 'password123'
+          email: "test@example.com",
+          name: "Test User",
+          password: "password123",
         };
 
         await service.registerUser(userData);
@@ -206,12 +141,12 @@ export function testUserRegistrationServiceRoutine(
       });
     });
 
-    describe('Error handling', () => {
-      it('should handle repository errors gracefully', async () => {
+    describe("Error handling", () => {
+      it("should handle repository errors gracefully", async () => {
         const userData: UserData = {
-          email: 'test@example.com',
-          name: 'Test User',
-          password: 'password123'
+          email: "test@example.com",
+          name: "Test User",
+          password: "password123",
         };
 
         // First registration should succeed
@@ -224,11 +159,11 @@ export function testUserRegistrationServiceRoutine(
         expect(result2.error).toBeDefined();
       });
 
-      it('should return error when user data is completely invalid', async () => {
+      it("should return error when user data is completely invalid", async () => {
         const userData: UserData = {
-          email: 'not-an-email',
-          name: '',
-          password: '1'
+          email: "not-an-email",
+          name: "",
+          password: "1",
         };
 
         const result = await service.registerUser(userData);
@@ -237,5 +172,23 @@ export function testUserRegistrationServiceRoutine(
         expect(result.error).toBeDefined();
       });
     });
+
+    if (testParameters.validationParameters.length > 0) {
+      describe("Validation (Data-Driven)", () => {
+        testParameters.validationParameters.forEach((testCase) => {
+          const testName = testCase.expectedValid
+            ? `should accept when ${testCase.description}`
+            : `should reject when ${testCase.description}`;
+
+          it(testName, () => {
+            const result = service.validateUserData(testCase.userData);
+            expect(result.valid).toBe(testCase.expectedValid);
+            if (!testCase.expectedValid && testCase.expectedError) {
+              expect(result.error).toBe(testCase.expectedError);
+            }
+          });
+        });
+      });
+    }
   });
 }
