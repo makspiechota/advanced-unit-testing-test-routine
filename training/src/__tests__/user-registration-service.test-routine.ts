@@ -18,6 +18,48 @@ export class TestParameter {
   }
 }
 
+// Given - Email scenarios
+export const givenUserDataWithEmail = (email: string) => ({
+  userData: { email, name: "Jan Kowalski", password: "password123" },
+});
+
+export const givenUserDataWithPassword = (password: string) => ({
+  userData: { email: "test@example.com", name: "Jan Kowalski", password },
+});
+
+export const givenUserDataWithName = (name: string) => ({
+  userData: { email: "test@example.com", name, password: "password123" },
+});
+
+export const givenValidUserData = () => ({
+  userData: {
+    email: "jan.kowalski@example.com",
+    name: "Jan Kowalski",
+    password: "securePassword123",
+  },
+});
+
+// Then - Validation failures
+export const thenEmailFormatInvalid = () => ({
+  expectedValid: false,
+  expectedError: "Invalid email format",
+});
+
+export const thenPasswordTooShort = () => ({
+  expectedValid: false,
+  expectedError: "Password must be at least 6 characters",
+});
+
+export const thenNameRequired = () => ({
+  expectedValid: false,
+  expectedError: "Name is required",
+});
+
+// Then - Validation success
+export const thenValidationSucceeds = () => ({
+  expectedValid: true,
+});
+
 /**
  * Test Routine for UserRegistrationService
  *
@@ -174,17 +216,40 @@ export function testUserRegistrationServiceRoutine(
     });
 
     if (testParameters.validationParameters.length > 0) {
-      describe("Validation (Data-Driven)", () => {
+      const whenValidatingUserData = (
+        service: UserRegistrationService,
+        userData: UserData
+      ) => {
+        return service.validateUserData(userData);
+      };
+
+      const thenValidationShouldSucceed = (result: {
+        valid: boolean;
+        error?: string;
+      }) => {
+        expect(result.valid).toBe(true);
+      };
+
+      const thenValidationShouldFail = (
+        result: { valid: boolean; error?: string },
+        expectedError: string
+      ) => {
+        expect(result.valid).toBe(false);
+        expect(result.error).toBe(expectedError);
+      };
+
+      describe("Validation (Data-Driven + BDD)", () => {
         testParameters.validationParameters.forEach((testCase) => {
           const testName = testCase.expectedValid
             ? `should accept when ${testCase.description}`
             : `should reject when ${testCase.description}`;
 
           it(testName, () => {
-            const result = service.validateUserData(testCase.userData);
-            expect(result.valid).toBe(testCase.expectedValid);
-            if (!testCase.expectedValid && testCase.expectedError) {
-              expect(result.error).toBe(testCase.expectedError);
+            const result = whenValidatingUserData(service, testCase.userData);
+            if (testCase.expectedValid) {
+              thenValidationShouldSucceed(result);
+            } else {
+              thenValidationShouldFail(result, testCase.expectedError!);
             }
           });
         });
