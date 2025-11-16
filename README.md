@@ -1,4 +1,4 @@
-Instrukcja przygotowania środowiska na warsztat: Advanced Unit Testing: From Basics to Test Routine Pattern
+Instrukcja przygotowania środowiska na warsztat: Zaawansowane testowanie jednostkowe: Data-Driven Testing, BDD i Agenci AI
 
 Aby przygotować się do udziału w warsztacie, proszę postępować zgodnie z poniższymi krokami. Warsztat obejmuje ćwiczenia praktyczne z pisania testów jednostkowych, więc środowisko musi umożliwiać uruchamianie testów w języku JavaScript/TypeScript (używając Jest). Jeśli uczestnik preferuje inne środowisko (np. Java z JUnit), jest to możliwe, jednak prosimy o przygotowanie go na własną odpowiedzialność.
 

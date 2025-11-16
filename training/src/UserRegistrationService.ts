@@ -13,6 +13,11 @@ export interface RegistrationResult {
   error?: string;
 }
 
+export interface ValidationResult {
+  valid: boolean;
+  error?: string;
+}
+
 /**
  * UserRegistrationService
  *
@@ -25,10 +30,45 @@ export class UserRegistrationService {
     private emailSender: IEmailSender
   ) {}
 
+  /**
+   * Validates user data for registration
+   * @param userData - User data to validate
+   * @returns ValidationResult with valid flag and optional error message
+   */
+  validateUserData(userData: UserData): ValidationResult {
+    // Email validation
+    if (!userData.email || userData.email.trim() === '') {
+      return { valid: false, error: 'Invalid email format' };
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(userData.email)) {
+      return { valid: false, error: 'Invalid email format' };
+    }
+
+    // Name validation
+    if (!userData.name || userData.name.trim() === '') {
+      return { valid: false, error: 'Name is required' };
+    }
+
+    // Password validation
+    if (!userData.password || userData.password.length < 6) {
+      return { valid: false, error: 'Password must be at least 6 characters' };
+    }
+
+    return { valid: true };
+  }
+
   async registerUser(userData: UserData): Promise<RegistrationResult> {
     try {
       // 1. Validate input (email format, required fields)
-      this.validateInput(userData);
+      const validation = this.validateUserData(userData);
+      if (!validation.valid) {
+        return {
+          success: false,
+          error: validation.error
+        };
+      }
 
       // 2. Check if user already exists in database
       const existingUser = await this.userRepository.findByEmail(userData.email);
@@ -68,18 +108,4 @@ export class UserRegistrationService {
     }
   }
 
-  private validateInput(userData: UserData): void {
-    if (!userData.email || !userData.name || !userData.password) {
-      throw new Error('Missing required fields');
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(userData.email)) {
-      throw new Error('Invalid email format');
-    }
-
-    if (userData.password.length < 6) {
-      throw new Error('Password must be at least 6 characters long');
-    }
-  }
 }
