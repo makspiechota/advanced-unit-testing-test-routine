@@ -36,27 +36,7 @@ export class UserRegistrationService {
    * @returns ValidationResult with valid flag and optional error message
    */
   validateUserData(userData: UserData): ValidationResult {
-    // Email validation
-    if (!userData.email || userData.email.trim() === '') {
-      return { valid: false, error: 'Invalid email format' };
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(userData.email)) {
-      return { valid: false, error: 'Invalid email format' };
-    }
-
-    // Name validation
-    if (!userData.name || userData.name.trim() === '') {
-      return { valid: false, error: 'Name is required' };
-    }
-
-    // Password validation
-    if (!userData.password || userData.password.length < 6) {
-      return { valid: false, error: 'Password must be at least 6 characters' };
-    }
-
-    return { valid: true };
+    throw new Error('Method not implemented');
   }
 
   async registerUser(userData: UserData): Promise<RegistrationResult> {
