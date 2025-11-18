@@ -52,6 +52,21 @@ services:
       - exercise_network
     restart: unless-stopped
 
+  # Weak Password Checker Service
+  weak-password-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.weak-password
+    container_name: weak_password_service
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - exercise_network
+    restart: unless-stopped
+
 volumes:
   postgres_data:
 

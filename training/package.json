@@ -16,12 +16,14 @@
     "docker:restart": "docker compose restart",
     "docker:clean": "docker compose down -v",
     "start:services": "ts-node services/emailServer.ts",
+    "start:weak-password": "ts-node services/weakPasswordServer.ts",
     "setup:db": "ts-node scripts/setupDatabase.ts",
     "setup:db:init": "chmod +x scripts/setup-database.sh && ./scripts/setup-database.sh",
     "dev": "ts-node src/index.ts",
     "example:email": "ts-node examples/test-email-service.ts",
     "example:email-reliable": "ts-node examples/test-email-service-reliable.ts",
-    "example:users": "ts-node examples/test-user-repository.ts"
+    "example:users": "ts-node examples/test-user-repository.ts",
+    "example:weak-password": "ts-node examples/test-weak-password-service.ts"
   },
   "keywords": [
     "unit-testing",
