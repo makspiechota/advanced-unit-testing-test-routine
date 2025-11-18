@@ -39,6 +39,113 @@ export const givenValidUserData = () => ({
   },
 });
 
+export const givenUserDataWithEmailAndName = (email: string, name: string) => ({
+  userData: { email, name, password: "password123" },
+});
+
+export const givenUserDataWithAllFields = (
+  email: string,
+  name: string,
+  password: string
+) => ({
+  userData: { email, name, password },
+});
+
+export const givenEmptyUserData = () => ({
+  userData: { email: "", name: "", password: "" },
+});
+
+// Given - Additional email scenarios
+export const givenUserDataWithVeryLongEmail = () => ({
+  userData: {
+    email: "a".repeat(250) + "@example.com", // 262 chars total - exceeds RFC limit
+    name: "Jan Kowalski",
+    password: "password123",
+  },
+});
+
+// Given - Additional password scenarios
+export const givenUserDataWithVeryLongPassword = () => ({
+  userData: {
+    email: "test@example.com",
+    name: "Jan Kowalski",
+    password: "a".repeat(130), // Exceeds recommended max
+  },
+});
+
+export const givenUserDataWithWhitespacePassword = () => ({
+  userData: {
+    email: "test@example.com",
+    name: "Jan Kowalski",
+    password: "      ", // 6 spaces - meets length but invalid
+  },
+});
+
+export const givenUserDataWithPasswordSameAsEmail = () => ({
+  userData: {
+    email: "password123@example.com",
+    name: "Jan Kowalski",
+    password: "password123@example.com",
+  },
+});
+
+export const givenUserDataWithCommonPassword = (password: string) => ({
+  userData: {
+    email: "test@example.com",
+    name: "Jan Kowalski",
+    password,
+  },
+});
+
+// Given - Additional name scenarios
+export const givenUserDataWithSingleCharName = () => ({
+  userData: {
+    email: "test@example.com",
+    name: "A",
+    password: "password123",
+  },
+});
+
+export const givenUserDataWithVeryLongName = () => ({
+  userData: {
+    email: "test@example.com",
+    name: "A".repeat(150), // Exceeds reasonable max
+    password: "password123",
+  },
+});
+
+export const givenUserDataWithNumericName = () => ({
+  userData: {
+    email: "test@example.com",
+    name: "12345",
+    password: "password123",
+  },
+});
+
+export const givenUserDataWithSpecialCharsOnlyName = () => ({
+  userData: {
+    email: "test@example.com",
+    name: "!!!@@@###",
+    password: "password123",
+  },
+});
+
+export const givenUserDataWithValidInternationalName = (name: string) => ({
+  userData: {
+    email: "test@example.com",
+    name,
+    password: "password123",
+  },
+});
+
+export const givenUserDataWithValidComplexName = (name: string) => ({
+  userData: {
+    email: "test@example.com",
+    name,
+    password: "password123",
+  },
+});
+
 // Then - Validation failures
 export const thenEmailFormatInvalid = () => ({
   expectedValid: false,
@@ -58,6 +165,52 @@ export const thenNameRequired = () => ({
 // Then - Validation success
 export const thenValidationSucceeds = () => ({
   expectedValid: true,
+});
+
+// Then - New validation failures for realistic requirements
+export const thenEmailTooLong = () => ({
+  expectedValid: false,
+  expectedError: "Email exceeds maximum length of 254 characters",
+});
+
+export const thenEmailInvalidFormat = () => ({
+  expectedValid: false,
+  expectedError: "Invalid email format",
+});
+
+export const thenPasswordTooLong = () => ({
+  expectedValid: false,
+  expectedError: "Password exceeds maximum length of 128 characters",
+});
+
+export const thenPasswordInvalidContent = () => ({
+  expectedValid: false,
+  expectedError: "Password cannot contain only whitespace",
+});
+
+export const thenPasswordTooCommon = () => ({
+  expectedValid: false,
+  expectedError: "Password is too common",
+});
+
+export const thenPasswordMatchesEmail = () => ({
+  expectedValid: false,
+  expectedError: "Password cannot be the same as email",
+});
+
+export const thenNameTooShort = () => ({
+  expectedValid: false,
+  expectedError: "Name must be at least 2 characters",
+});
+
+export const thenNameTooLong = () => ({
+  expectedValid: false,
+  expectedError: "Name exceeds maximum length of 100 characters",
+});
+
+export const thenNameInvalidContent = () => ({
+  expectedValid: false,
+  expectedError: "Name must contain valid characters",
 });
 
 /**

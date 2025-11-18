@@ -6,14 +6,38 @@ import {
   testUserRegistrationServiceRoutine,
   ValidationTestCase,
   TestParameter,
-  // BDD helper functions
+  // BDD helper functions - Given
   givenUserDataWithEmail,
   givenUserDataWithPassword,
   givenUserDataWithName,
   givenValidUserData,
+  givenUserDataWithEmailAndName,
+  givenUserDataWithAllFields,
+  givenEmptyUserData,
+  givenUserDataWithVeryLongEmail,
+  givenUserDataWithVeryLongPassword,
+  givenUserDataWithWhitespacePassword,
+  givenUserDataWithPasswordSameAsEmail,
+  givenUserDataWithCommonPassword,
+  givenUserDataWithSingleCharName,
+  givenUserDataWithVeryLongName,
+  givenUserDataWithNumericName,
+  givenUserDataWithSpecialCharsOnlyName,
+  givenUserDataWithValidInternationalName,
+  givenUserDataWithValidComplexName,
+  // BDD helper functions - Then
   thenEmailFormatInvalid,
+  thenEmailTooLong,
+  thenEmailInvalidFormat,
   thenPasswordTooShort,
+  thenPasswordTooLong,
+  thenPasswordInvalidContent,
+  thenPasswordTooCommon,
+  thenPasswordMatchesEmail,
   thenNameRequired,
+  thenNameTooShort,
+  thenNameTooLong,
+  thenNameInvalidContent,
   thenValidationSucceeds,
 } from "../src/__tests__/user-registration-service.test-routine";
 
@@ -56,7 +80,7 @@ describe("UserRegistrationService - UNIT (Stub Implementations)", () => {
     },
     {
       description: "password is exactly 6 characters (edge case)",
-      ...givenUserDataWithPassword("123456"),
+      ...givenUserDataWithPassword("abcd12"),
       ...thenValidationSucceeds(),
     },
     {
@@ -81,6 +105,112 @@ describe("UserRegistrationService - UNIT (Stub Implementations)", () => {
     {
       description: "all data is valid",
       ...givenValidUserData(),
+      ...thenValidationSucceeds(),
+    },
+
+    // === EMAIL VALIDATION - Advanced Security & RFC Compliance ===
+    {
+      description: "email exceeds RFC 5321 maximum length (254 chars)",
+      ...givenUserDataWithVeryLongEmail(),
+      ...thenEmailTooLong(),
+    },
+    {
+      description: "email contains consecutive dots",
+      ...givenUserDataWithEmail("user..name@example.com"),
+      ...thenEmailInvalidFormat(),
+    },
+    {
+      description: "email local part starts with dot",
+      ...givenUserDataWithEmail(".username@example.com"),
+      ...thenEmailInvalidFormat(),
+    },
+    {
+      description: "email local part ends with dot",
+      ...givenUserDataWithEmail("username.@example.com"),
+      ...thenEmailInvalidFormat(),
+    },
+    {
+      description: "email contains multiple @ symbols",
+      ...givenUserDataWithEmail("user@name@example.com"),
+      ...thenEmailInvalidFormat(),
+    },
+    {
+      description: "email contains whitespace",
+      ...givenUserDataWithEmail("user name@example.com"),
+      ...thenEmailInvalidFormat(),
+    },
+    {
+      description: "email missing TLD (top-level domain)",
+      ...givenUserDataWithEmail("user@localhost"),
+      ...thenEmailInvalidFormat(),
+    },
+
+    // === PASSWORD VALIDATION - Security Policies ===
+    {
+      description: "password exceeds maximum length (128 chars)",
+      ...givenUserDataWithVeryLongPassword(),
+      ...thenPasswordTooLong(),
+    },
+    {
+      description: "password contains only whitespace characters",
+      ...givenUserDataWithWhitespacePassword(),
+      ...thenPasswordInvalidContent(),
+    },
+    {
+      description: "password is a common weak password (password)",
+      ...givenUserDataWithCommonPassword("password"),
+      ...thenPasswordTooCommon(),
+    },
+    {
+      description: "password is a common weak password (123456)",
+      ...givenUserDataWithCommonPassword("123456"),
+      ...thenPasswordTooCommon(),
+    },
+    {
+      description: "password is the same as email",
+      ...givenUserDataWithPasswordSameAsEmail(),
+      ...thenPasswordMatchesEmail(),
+    },
+
+    // === NAME VALIDATION - Data Quality & Internationalization ===
+    {
+      description: "name is too short (single character)",
+      ...givenUserDataWithSingleCharName(),
+      ...thenNameTooShort(),
+    },
+    {
+      description: "name exceeds maximum length (100 chars)",
+      ...givenUserDataWithVeryLongName(),
+      ...thenNameTooLong(),
+    },
+    {
+      description: "name contains only numbers",
+      ...givenUserDataWithNumericName(),
+      ...thenNameInvalidContent(),
+    },
+    {
+      description: "name contains only special characters",
+      ...givenUserDataWithSpecialCharsOnlyName(),
+      ...thenNameInvalidContent(),
+    },
+    {
+      description: "name with valid hyphen (Mary-Jane)",
+      ...givenUserDataWithValidComplexName("Mary-Jane"),
+      ...thenValidationSucceeds(),
+    },
+    {
+      description: "name with valid apostrophe (O'Connor)",
+      ...givenUserDataWithValidComplexName("O'Connor"),
+      ...thenValidationSucceeds(),
+    },
+    {
+      description: "name with international characters (Владимир)",
+      ...givenUserDataWithValidInternationalName("Владимир"),
+      ...thenValidationSucceeds(),
+    },
+    {
+      description: "name with international characters (José García)",
+      ...givenUserDataWithValidInternationalName("José García"),
       ...thenValidationSucceeds(),
     },
   ];

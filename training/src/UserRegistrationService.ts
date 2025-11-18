@@ -36,7 +36,84 @@ export class UserRegistrationService {
    * @returns ValidationResult with valid flag and optional error message
    */
   validateUserData(userData: UserData): ValidationResult {
-    throw new Error('Method not implemented');
+    // Email validation
+    if (!userData.email || userData.email.trim() === '') {
+      return { valid: false, error: 'Invalid email format' };
+    }
+
+    // RFC 5321: Maximum email length is 254 characters
+    if (userData.email.length > 254) {
+      return { valid: false, error: 'Email exceeds maximum length of 254 characters' };
+    }
+
+    // Enhanced email format validation (RFC compliant)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(userData.email)) {
+      return { valid: false, error: 'Invalid email format' };
+    }
+
+    // Check for consecutive dots
+    if (userData.email.includes('..')) {
+      return { valid: false, error: 'Invalid email format' };
+    }
+
+    // Check for leading/trailing dots in local part
+    const [localPart] = userData.email.split('@');
+    if (localPart.startsWith('.') || localPart.endsWith('.')) {
+      return { valid: false, error: 'Invalid email format' };
+    }
+
+    // Name validation
+    if (!userData.name || userData.name.trim() === '') {
+      return { valid: false, error: 'Name is required' };
+    }
+
+    const trimmedName = userData.name.trim();
+
+    // Minimum name length
+    if (trimmedName.length < 2) {
+      return { valid: false, error: 'Name must be at least 2 characters' };
+    }
+
+    // Maximum name length
+    if (trimmedName.length > 100) {
+      return { valid: false, error: 'Name exceeds maximum length of 100 characters' };
+    }
+
+    // Name must contain at least one letter (allow unicode letters)
+    // Reject pure numbers or pure special characters
+    const hasLetter = /\p{L}/u.test(trimmedName);
+    if (!hasLetter) {
+      return { valid: false, error: 'Name must contain valid characters' };
+    }
+
+    // Password validation
+    if (!userData.password || userData.password.length < 6) {
+      return { valid: false, error: 'Password must be at least 6 characters' };
+    }
+
+    // Maximum password length (bcrypt limit and DoS prevention)
+    if (userData.password.length > 128) {
+      return { valid: false, error: 'Password exceeds maximum length of 128 characters' };
+    }
+
+    // Password cannot be only whitespace
+    if (userData.password.trim() === '') {
+      return { valid: false, error: 'Password cannot contain only whitespace' };
+    }
+
+    // Check against common weak passwords
+    const commonPasswords = ['password', '123456', '12345678', 'qwerty', 'abc123'];
+    if (commonPasswords.includes(userData.password.toLowerCase())) {
+      return { valid: false, error: 'Password is too common' };
+    }
+
+    // Password cannot be the same as email
+    if (userData.password === userData.email) {
+      return { valid: false, error: 'Password cannot be the same as email' };
+    }
+
+    return { valid: true };
   }
 
   async registerUser(userData: UserData): Promise<RegistrationResult> {
