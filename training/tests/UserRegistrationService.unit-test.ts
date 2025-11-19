@@ -2,6 +2,7 @@ import { describe } from "@jest/globals";
 import { UserRegistrationService } from "../src/UserRegistrationService";
 import { UserRepositoryStub } from "../src/application/ports/user-repository/stub/user-repository.stub";
 import { EmailSenderStub } from "../src/application/ports/email-sender/stub/email-sender.stub";
+import { WeakPasswordCheckerStub } from "../src/application/ports/weak-password-checker/stub/weak-password-checker.stub";
 import {
   testUserRegistrationServiceRoutine,
   ValidationTestCase,
@@ -30,6 +31,7 @@ import {
   thenEmailTooLong,
   thenEmailInvalidFormat,
   thenPasswordTooShort,
+  thenPasswordTooWeak,
   thenPasswordTooLong,
   thenPasswordInvalidContent,
   thenPasswordTooCommon,
@@ -79,7 +81,7 @@ describe("UserRegistrationService - UNIT (Stub Implementations)", () => {
       ...thenPasswordTooShort(),
     },
     {
-      description: "password is exactly 6 characters (edge case)",
+      description: "password is exactly 6 characters (accepted - service doesn't enforce minimum length)",
       ...givenUserDataWithPassword("abcd12"),
       ...thenValidationSucceeds(),
     },
@@ -218,12 +220,14 @@ describe("UserRegistrationService - UNIT (Stub Implementations)", () => {
   testUserRegistrationServiceRoutine(() => {
     const userRepository = new UserRepositoryStub();
     const emailSender = new EmailSenderStub();
-    const service = new UserRegistrationService(userRepository, emailSender);
+    const weakPasswordChecker = new WeakPasswordCheckerStub();
+    const service = new UserRegistrationService(userRepository, emailSender, weakPasswordChecker);
 
     return {
       service,
       userRepository,
       emailSender,
+      weakPasswordChecker,
     };
   }, new TestParameter(validationCases));
 });

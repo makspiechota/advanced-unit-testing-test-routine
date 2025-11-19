@@ -9,6 +9,7 @@ import { Pool } from "pg";
 import { UserRegistrationService } from "../src/UserRegistrationService";
 import { UserRepositoryPostgresqlAdapter } from "../src/infrastructure/adapters/user-repository-postgresql/user-repository-postgresql.adapter";
 import { EmailSenderHttpReliableAdapter } from "../src/infrastructure/adapters/email-sender-http-reliable/email-sender-http-reliable.adapter";
+import { WeakPasswordCheckerHttpAdapter } from "../src/infrastructure/adapters/weak-password-checker-http/weak-password-checker-http.adapter";
 import {
   testUserRegistrationServiceRoutine,
   ValidationTestCase,
@@ -18,8 +19,11 @@ import {
   givenUserDataWithPassword,
   givenUserDataWithName,
   givenValidUserData,
+  givenUserDataWithCommonPassword,
   thenEmailFormatInvalid,
   thenPasswordTooShort,
+  thenPasswordTooWeak,
+  thenPasswordTooCommon,
   thenNameRequired,
   thenValidationSucceeds,
 } from "../src/__tests__/user-registration-service.test-routine";
@@ -30,6 +34,7 @@ import {
  * This test orchestrates the execution of the test routine with real implementations:
  * - UserRepositoryPostgresqlAdapter (connects to PostgreSQL database)
  * - EmailSenderHttpReliableAdapter (connects to reliable email service)
+ * - WeakPasswordCheckerHttpAdapter (connects to weak password service)
  *
  * Since the adapters connect to real external services, this IS an INTEGRATION test -
  * it CROSSES the memory boundary.
@@ -37,6 +42,7 @@ import {
  * Prerequisites:
  * - PostgreSQL database running on localhost:5432
  * - Reliable email service running on localhost:3003
+ * - Weak password service running on localhost:3004
  * - Run: docker-compose up -d && npm run services:start
  */
 describe("UserRegistrationService - INTEGRATION (Real Adapters)", () => {
@@ -98,21 +104,43 @@ describe("UserRegistrationService - INTEGRATION (Real Adapters)", () => {
       ...thenEmailFormatInvalid(),
     },
 
-    // Password validation
+    // Password validation - Length
     {
       description: "password is too short (less than 6 characters)",
       ...givenUserDataWithPassword("12345"),
       ...thenPasswordTooShort(),
     },
     {
-      description: "password is exactly 6 characters (edge case)",
-      ...givenUserDataWithPassword("123456"),
-      ...thenValidationSucceeds(),
-    },
-    {
       description: "password is empty",
       ...givenUserDataWithPassword(""),
       ...thenPasswordTooShort(),
+    },
+
+    // Password validation - Weak passwords detected by third-party service
+    {
+      description: "password is common weak password (password)",
+      ...givenUserDataWithCommonPassword("password"),
+      ...thenPasswordTooCommon(),
+    },
+    {
+      description: "password is common weak password (123456)",
+      ...givenUserDataWithCommonPassword("123456"),
+      ...thenPasswordTooCommon(),
+    },
+    {
+      description: "password is common weak password (qwerty)",
+      ...givenUserDataWithCommonPassword("qwerty"),
+      ...thenPasswordTooCommon(),
+    },
+    {
+      description: "password is all numbers (only numbers pattern)",
+      ...givenUserDataWithPassword("987654321"),
+      ...thenPasswordTooWeak(),
+    },
+    {
+      description: "password is all same character (repetitive pattern)",
+      ...givenUserDataWithPassword("aaaaaaaa"),
+      ...thenPasswordTooWeak(),
     },
 
     // Name validation
@@ -140,7 +168,8 @@ describe("UserRegistrationService - INTEGRATION (Real Adapters)", () => {
     // Create fresh instances for each test
     const userRepository = new UserRepositoryPostgresqlAdapter();
     const emailSender = new EmailSenderHttpReliableAdapter("localhost", 3003);
-    const service = new UserRegistrationService(userRepository, emailSender);
+    const weakPasswordChecker = new WeakPasswordCheckerHttpAdapter("http://localhost:3004");
+    const service = new UserRegistrationService(userRepository, emailSender, weakPasswordChecker);
 
     // Keep track for cleanup
     currentUserRepository = userRepository;
@@ -149,6 +178,7 @@ describe("UserRegistrationService - INTEGRATION (Real Adapters)", () => {
       service,
       userRepository,
       emailSender,
+      weakPasswordChecker,
     };
   }, new TestParameter(validationCases));
 });

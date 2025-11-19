@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "@jest/globals";
 import { UserRegistrationService, UserData } from "../UserRegistrationService";
 import { IUserRepository } from "../application/ports/user-repository/user-repository.interface";
 import { IEmailSender } from "../application/ports/email-sender/email-sender.interface";
+import { IWeakPasswordChecker } from "../application/ports/weak-password-checker/weak-password-checker.interface";
 
 export interface ValidationTestCase {
   description: string;
@@ -20,7 +21,7 @@ export class TestParameter {
 
 // Given - Email scenarios
 export const givenUserDataWithEmail = (email: string) => ({
-  userData: { email, name: "Jan Kowalski", password: "password123" },
+  userData: { email, name: "Jan Kowalski", password: "X9$mK#2pQ!vL" },
 });
 
 export const givenUserDataWithPassword = (password: string) => ({
@@ -28,7 +29,7 @@ export const givenUserDataWithPassword = (password: string) => ({
 });
 
 export const givenUserDataWithName = (name: string) => ({
-  userData: { email: "test@example.com", name, password: "password123" },
+  userData: { email: "test@example.com", name, password: "X9$mK#2pQ!vL" },
 });
 
 export const givenValidUserData = () => ({
@@ -40,7 +41,7 @@ export const givenValidUserData = () => ({
 });
 
 export const givenUserDataWithEmailAndName = (email: string, name: string) => ({
-  userData: { email, name, password: "password123" },
+  userData: { email, name, password: "X9$mK#2pQ!vL" },
 });
 
 export const givenUserDataWithAllFields = (
@@ -60,7 +61,7 @@ export const givenUserDataWithVeryLongEmail = () => ({
   userData: {
     email: "a".repeat(250) + "@example.com", // 262 chars total - exceeds RFC limit
     name: "Jan Kowalski",
-    password: "password123",
+    password: "X9$mK#2pQ!vL",
   },
 });
 
@@ -102,7 +103,7 @@ export const givenUserDataWithSingleCharName = () => ({
   userData: {
     email: "test@example.com",
     name: "A",
-    password: "password123",
+    password: "X9$mK#2pQ!vL",
   },
 });
 
@@ -110,7 +111,7 @@ export const givenUserDataWithVeryLongName = () => ({
   userData: {
     email: "test@example.com",
     name: "A".repeat(150), // Exceeds reasonable max
-    password: "password123",
+    password: "X9$mK#2pQ!vL",
   },
 });
 
@@ -118,7 +119,7 @@ export const givenUserDataWithNumericName = () => ({
   userData: {
     email: "test@example.com",
     name: "12345",
-    password: "password123",
+    password: "X9$mK#2pQ!vL",
   },
 });
 
@@ -126,7 +127,7 @@ export const givenUserDataWithSpecialCharsOnlyName = () => ({
   userData: {
     email: "test@example.com",
     name: "!!!@@@###",
-    password: "password123",
+    password: "X9$mK#2pQ!vL",
   },
 });
 
@@ -134,7 +135,7 @@ export const givenUserDataWithValidInternationalName = (name: string) => ({
   userData: {
     email: "test@example.com",
     name,
-    password: "password123",
+    password: "X9$mK#2pQ!vL",
   },
 });
 
@@ -142,7 +143,7 @@ export const givenUserDataWithValidComplexName = (name: string) => ({
   userData: {
     email: "test@example.com",
     name,
-    password: "password123",
+    password: "X9$mK#2pQ!vL",
   },
 });
 
@@ -155,6 +156,11 @@ export const thenEmailFormatInvalid = () => ({
 export const thenPasswordTooShort = () => ({
   expectedValid: false,
   expectedError: "Password must be at least 6 characters",
+});
+
+export const thenPasswordTooWeak = () => ({
+  expectedValid: false,
+  expectedError: "Password is too weak or common",
 });
 
 export const thenNameRequired = () => ({
@@ -190,7 +196,7 @@ export const thenPasswordInvalidContent = () => ({
 
 export const thenPasswordTooCommon = () => ({
   expectedValid: false,
-  expectedError: "Password is too common",
+  expectedError: "Password is too weak or common",
 });
 
 export const thenPasswordMatchesEmail = () => ({
@@ -228,6 +234,7 @@ export function testUserRegistrationServiceRoutine(
     service: UserRegistrationService;
     userRepository: IUserRepository;
     emailSender: IEmailSender;
+    weakPasswordChecker: IWeakPasswordChecker;
   },
   testParameters: TestParameter
 ): void {
@@ -235,12 +242,14 @@ export function testUserRegistrationServiceRoutine(
     let service: UserRegistrationService;
     let userRepository: IUserRepository;
     let emailSender: IEmailSender;
+    let weakPasswordChecker: IWeakPasswordChecker;
 
     beforeEach(() => {
       const instances = createService();
       service = instances.service;
       userRepository = instances.userRepository;
       emailSender = instances.emailSender;
+      weakPasswordChecker = instances.weakPasswordChecker;
     });
 
     describe("Successful registration", () => {
@@ -248,7 +257,7 @@ export function testUserRegistrationServiceRoutine(
         const userData: UserData = {
           email: "test@example.com",
           name: "Test User",
-          password: "password123",
+          password: "X9$mK#2pQ!vL",
         };
 
         const result = await service.registerUser(userData);
@@ -262,21 +271,21 @@ export function testUserRegistrationServiceRoutine(
         const userData: UserData = {
           email: "test@example.com",
           name: "Test User",
-          password: "password123",
+          password: "X9$mK#2pQ!vL",
         };
 
         await service.registerUser(userData);
 
         const savedUser = await userRepository.findByEmail(userData.email);
         expect(savedUser).toBeDefined();
-        expect(savedUser?.passwordHash).toBe("password123-hashed");
+        expect(savedUser?.passwordHash).toBe("X9$mK#2pQ!vL-hashed");
       });
 
       it("should send welcome email after registration", async () => {
         const userData: UserData = {
           email: "test@example.com",
           name: "Test User",
-          password: "password123",
+          password: "X9$mK#2pQ!vL",
         };
 
         await service.registerUser(userData);
@@ -291,7 +300,7 @@ export function testUserRegistrationServiceRoutine(
         const userData: UserData = {
           email: "john@example.com",
           name: "John Doe",
-          password: "securepass123",
+          password: "Y8&nW#9tL@sK",
         };
 
         const result = await service.registerUser(userData);
@@ -308,7 +317,7 @@ export function testUserRegistrationServiceRoutine(
         const userData: UserData = {
           email: "test@example.com",
           name: "Test User",
-          password: "password123",
+          password: "X9$mK#2pQ!vL",
         };
 
         await service.registerUser(userData);
@@ -322,7 +331,7 @@ export function testUserRegistrationServiceRoutine(
         const userData: UserData = {
           email: "test@example.com",
           name: "Test User",
-          password: "password123",
+          password: "X9$mK#2pQ!vL",
         };
 
         await service.registerUser(userData);
@@ -341,7 +350,7 @@ export function testUserRegistrationServiceRoutine(
         const userData: UserData = {
           email: "test@example.com",
           name: "Test User",
-          password: "password123",
+          password: "X9$mK#2pQ!vL",
         };
 
         // First registration should succeed
@@ -397,8 +406,11 @@ export function testUserRegistrationServiceRoutine(
             ? `should accept when ${testCase.description}`
             : `should reject when ${testCase.description}`;
 
-          it(testName, () => {
-            const result = whenValidatingUserData(service, testCase.userData);
+          it(testName, async () => {
+            const result = await whenValidatingUserData(
+              service,
+              testCase.userData
+            );
             if (testCase.expectedValid) {
               thenValidationShouldSucceed(result);
             } else {

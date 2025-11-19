@@ -1,5 +1,6 @@
 import { IUserRepository } from './application/ports/user-repository/user-repository.interface';
 import { IEmailSender } from './application/ports/email-sender/email-sender.interface';
+import { IWeakPasswordChecker } from './application/ports/weak-password-checker/weak-password-checker.interface';
 
 export interface UserData {
   email: string;
@@ -27,7 +28,8 @@ export interface ValidationResult {
 export class UserRegistrationService {
   constructor(
     private userRepository: IUserRepository,
-    private emailSender: IEmailSender
+    private emailSender: IEmailSender,
+    private weakPasswordChecker: IWeakPasswordChecker
   ) {}
 
   /**
@@ -35,7 +37,7 @@ export class UserRegistrationService {
    * @param userData - User data to validate
    * @returns ValidationResult with valid flag and optional error message
    */
-  validateUserData(userData: UserData): ValidationResult {
+  async validateUserData(userData: UserData): Promise<ValidationResult> {
     // Email validation
     if (!userData.email || userData.email.trim() === '') {
       return { valid: false, error: 'Invalid email format' };
@@ -102,10 +104,15 @@ export class UserRegistrationService {
       return { valid: false, error: 'Password cannot contain only whitespace' };
     }
 
-    // Check against common weak passwords
-    const commonPasswords = ['password', '123456', '12345678', 'qwerty', 'abc123'];
-    if (commonPasswords.includes(userData.password.toLowerCase())) {
-      return { valid: false, error: 'Password is too common' };
+    // Check against weak passwords using dedicated service
+    try {
+      const isWeak = await this.weakPasswordChecker.isWeakPassword(userData.password);
+      if (isWeak) {
+        return { valid: false, error: 'Password is too weak or common' };
+      }
+    } catch (error) {
+      // If weak password check fails, treat as validation error
+      return { valid: false, error: (error as Error).message };
     }
 
     // Password cannot be the same as email
@@ -118,8 +125,8 @@ export class UserRegistrationService {
 
   async registerUser(userData: UserData): Promise<RegistrationResult> {
     try {
-      // 1. Validate input (email format, required fields)
-      const validation = this.validateUserData(userData);
+      // 1. Validate input (email format, required fields, weak password)
+      const validation = await this.validateUserData(userData);
       if (!validation.valid) {
         return {
           success: false,
